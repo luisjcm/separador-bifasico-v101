@@ -94,6 +94,12 @@ transferencia sin salto y estrés aleatorio):
 ```bash
 python3 prueba_consola.py
 ```
+Pruebas controladas (compara el cálculo a mano con lo simulado y genera gráficas
+en `docs/pruebas/`):
+
+```bash
+python3 pruebas_controladas.py
+```
 
 ## Estructura
 
@@ -104,6 +110,7 @@ config.py          Constantes, tags ISA-5.1, límites de alarma, colores
 modelo_fisico.py   Motor de simulación y controladores PI (sin dependencia de la GUI)
 interfaz.py        HMI: anunciador, sinóptico, consola de operación y tendencias
 prueba_consola.py  Banco de pruebas del modelo
+pruebas_controladas.py  Pruebas controladas con gráficas
 
 ```
 
@@ -117,6 +124,7 @@ operador en el modelo y lee el estado que devuelve `paso()` para dibujar.
 - [x] Interfaz HMI completa
 - [ ] Sintonía fina y pruebas de estrés de la HMI
 - [x] Guía de defensa y material de presentación
+- [x] Pruebas controladas (esperado vs. medido)
 
 ## Bitácora de versiones
 
@@ -125,11 +133,13 @@ operador en el modelo y lee el estado que devuelve `paso()` para dibujar.
 | v0.1-modelo | Modelo físico, controladores PI y pruebas de consola |
 | v0.2-interfaz | Interfaz HMI: sinóptico animado, consola de operación y tendencias |
 | v0.3-guia-defensa | Guía de estudio y defensa (docs/GUIA_DEFENSA.md) |
+| v0.4-pruebas | Pruebas controladas P1–P8 con gráficas, glosario y conversiones |
 
 ## Documentación
 
 - [Guía de estudio y defensa](docs/GUIA_DEFENSA.md): arquitectura, ecuaciones,
   control PI, preguntas frecuentes y guion de demostración.
+- [Resultados de las pruebas controladas](docs/pruebas/resultados.md)
 
 ## Licencia
 
