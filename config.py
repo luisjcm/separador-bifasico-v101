@@ -151,6 +151,9 @@ SP_PRES_INICIAL = 80.0    # [PSI]
 COLORES = {
     "fondo": "#14171c",         # fondo general
     "panel": "#1e232b",         # fondo de paneles
+    "panel_2": "#262c36",       # fondo de las secciones dentro de la consola
+    "luz_apagada": "#2a2f38",   # indicador del anunciador sin alarma
+    "alarma_oscura": "#7b2a24", # rojo apagado (fase "off" del parpadeo)
     "borde": "#3a4350",         # contorno de recipiente/tuberías
     "texto": "#e6e9ee",         # texto normal
     "texto_tenue": "#8a94a3",   # etiquetas secundarias
