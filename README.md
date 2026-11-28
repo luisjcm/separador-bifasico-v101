@@ -98,11 +98,13 @@ python3 prueba_consola.py
 ## Estructura
 
 ```
+docs/              Guía de defensa y capturas
 main.py            Punto de entrada
 config.py          Constantes, tags ISA-5.1, límites de alarma, colores
 modelo_fisico.py   Motor de simulación y controladores PI (sin dependencia de la GUI)
 interfaz.py        HMI: anunciador, sinóptico, consola de operación y tendencias
 prueba_consola.py  Banco de pruebas del modelo
+
 ```
 
 El modelo y la interfaz están desacoplados: la interfaz solo escribe órdenes del
@@ -114,7 +116,7 @@ operador en el modelo y lee el estado que devuelve `paso()` para dibujar.
 - [x] Pruebas de consola
 - [x] Interfaz HMI completa
 - [ ] Sintonía fina y pruebas de estrés de la HMI
-- [ ] Guía de defensa y material de presentación
+- [x] Guía de defensa y material de presentación
 
 ## Bitácora de versiones
 
@@ -122,6 +124,12 @@ operador en el modelo y lee el estado que devuelve `paso()` para dibujar.
 |---|---|
 | v0.1-modelo | Modelo físico, controladores PI y pruebas de consola |
 | v0.2-interfaz | Interfaz HMI: sinóptico animado, consola de operación y tendencias |
+| v0.3-guia-defensa | Guía de estudio y defensa (docs/GUIA_DEFENSA.md) |
+
+## Documentación
+
+- [Guía de estudio y defensa](docs/GUIA_DEFENSA.md): arquitectura, ecuaciones,
+  control PI, preguntas frecuentes y guion de demostración.
 
 ## Licencia
 
