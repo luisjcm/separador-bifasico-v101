@@ -173,8 +173,8 @@ operador en el modelo y lee el estado que devuelve `paso()` para dibujar.
 | v0.3-guia-defensa | Guía de estudio y defensa (docs/GUIA_DEFENSA.md) |
 | v0.4-pruebas | Pruebas controladas P1–P8 con gráficas, glosario y conversiones |
 | v0.5-presentacion | Presentación de defensa (PDF) |
-| v0.6-alarmas-sonoras | Alarmas sonoras por prioridad ISA-18.2, botones ACK y Sonido, `prueba_sonidos.py` |
-| v0.7-ui-pulida | Rediseño visual de la HMI: espaciado, jerarquía, anunciador en cápsulas |
+| v0.6-sonido-ui | Alarmas sonoras por prioridad ISA-18.2 (ACK y silencio), `prueba_sonidos.py` y rediseño visual de la HMI |
+| v1.0-defensa | Versión final defendida: modelo, HMI rediseñada, alarmas sonoras, pruebas y documentación |
 
 ## Documentación
 
@@ -183,6 +183,8 @@ operador en el modelo y lee el estado que devuelve `paso()` para dibujar.
 - [Resultados de las pruebas controladas](docs/pruebas/resultados.md)
 - [Presentación de defensa](docs/Presentacion_Defensa_V101.pdf): arquitectura, modelo,
   pruebas controladas y demostración en vivo.
+- [Láminas de novedades](docs/Laminas_Nuevas_V101.pptx): alarmas sonoras, ACK y HMI rediseñada
+  (se añaden a la presentación principal).
 
 ## Licencia
 
