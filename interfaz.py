@@ -50,6 +50,9 @@ from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 
 import config as cfg
 
+# Alarmas sonoras (prioridad ISA-18.2, ACK y mute). Ver sonidos.py.
+from sonidos import GestorSonido
+
 # Atajo para no escribir cfg.COLORES[...] en cada línea.
 C = cfg.COLORES
 
@@ -86,21 +89,26 @@ class FilaSlider(ctk.CTkFrame):
         # La columna 1 (el slider) absorbe el ancho sobrante de la fila.
         self.columnconfigure(1, weight=1)
 
-        self.lbl_nombre = ctk.CTkLabel(self, text=etiqueta, width=168,
+        self.lbl_nombre = ctk.CTkLabel(self, text=etiqueta, width=168, height=20,
                                        anchor="w", text_color=C["texto"],
                                        font=ctk.CTkFont(size=12))
-        self.lbl_nombre.grid(row=0, column=0, padx=(8, 4), pady=2)
+        self.lbl_nombre.grid(row=0, column=0, padx=(12, 6), pady=3)
 
         # number_of_steps discretiza el slider (p. ej. de 10 en 10 BPD).
+        # Colores: riel gris azulado, tramo recorrido azul (el mismo azul de las
+        # curvas PV) y perilla clara. Al deshabilitar se atenúan (ver habilitar()).
         self.slider = ctk.CTkSlider(self, from_=minimo, to=maximo,
                                     number_of_steps=pasos, height=16,
+                                    fg_color=C["borde"], progress_color=C["pv"],
+                                    button_color="#e6e9ee", button_hover_color="#ffffff",
                                     command=self._al_mover)
-        self.slider.grid(row=0, column=1, sticky="ew", padx=4, pady=2)
+        self.slider.grid(row=0, column=1, sticky="ew", padx=6, pady=3)
 
-        self.lbl_valor = ctk.CTkLabel(self, text="", width=88, anchor="e",
+        self.lbl_valor = ctk.CTkLabel(self, text="", width=92, height=20, anchor="e",
                                       text_color=C["texto"],
-                                      font=ctk.CTkFont(family="DejaVu Sans Mono", size=12))
-        self.lbl_valor.grid(row=0, column=2, padx=(4, 8), pady=2)
+                                      font=ctk.CTkFont(family="DejaVu Sans Mono", size=12,
+                                                       weight="bold"))
+        self.lbl_valor.grid(row=0, column=2, padx=(6, 12), pady=3)
 
         self.set(inicial)
 
@@ -124,7 +132,9 @@ class FilaSlider(ctk.CTkFrame):
     def habilitar(self, activo):
         """Activa o desactiva el slider (y atenúa los textos si está inactivo)."""
         self.habilitado = activo
-        self.slider.configure(state="normal" if activo else "disabled")
+        self.slider.configure(state="normal" if activo else "disabled",
+                              progress_color=C["pv"] if activo else "#4a5565",
+                              button_color="#e6e9ee" if activo else "#6b7685")
         color = C["texto"] if activo else C["texto_tenue"]
         self.lbl_nombre.configure(text_color=color)
         self.lbl_valor.configure(text_color=color)
@@ -387,11 +397,11 @@ class PanelTendencias:
         self.buf = {k: np.full(n, np.nan)
                     for k in ("nivel", "sp_nivel", "presion", "sp_presion")}
 
-        self.fig = Figure(figsize=(12.6, 2.4), dpi=100, facecolor=C["panel"])
+        self.fig = Figure(figsize=(12.4, 2.2), dpi=100, facecolor=C["panel"])
         self.ax_n = self.fig.add_subplot(121)
         self.ax_p = self.fig.add_subplot(122)
         # Márgenes manuales (más predecibles que tight_layout al redimensionar).
-        self.fig.subplots_adjust(left=0.05, right=0.99, bottom=0.22, top=0.84, wspace=0.14)
+        self.fig.subplots_adjust(left=0.055, right=0.985, bottom=0.25, top=0.82, wspace=0.16)
 
         self.l_n, self.l_nsp = self._preparar(
             self.ax_n, "NIVEL  LT-101 / LIC-101", "Nivel [%]", (0, 100),
@@ -481,6 +491,7 @@ class InterfazHMI(ctk.CTk):
         self.ciclo = 0                   # contador de ciclos (para parpadeos/refrescos)
         self._id_after = None            # id del after pendiente (para cancelarlo al cerrar)
         self._cache_luces = {}           # último color de cada luz (evita reconfigurar en vano)
+        self.sonido = GestorSonido()     # bocina: decide y ordena el sonido de alarma
 
         # --- Ventana ---
         ctk.set_appearance_mode("dark")
@@ -510,25 +521,44 @@ class InterfazHMI(ctk.CTk):
 
     # ------------------------------------------------------------------ cuadrante 1
     def _construir_barra_superior(self):
-        barra = ctk.CTkFrame(self, fg_color=C["panel"], corner_radius=0, height=56)
+        barra = ctk.CTkFrame(self, fg_color=C["panel"], corner_radius=0, height=64)
         barra.grid(row=0, column=0, columnspan=2, sticky="ew")
-        barra.grid_propagate(False)               # respeta la altura de 56 px
+        barra.grid_propagate(False)               # respeta la altura de 64 px
+        # Filete inferior: separa visualmente la barra del resto de la pantalla.
+        ctk.CTkFrame(barra, fg_color=C["borde"], height=1, corner_radius=0
+                     ).place(relx=0, rely=1.0, anchor="sw", relwidth=1.0)
 
-        ctk.CTkLabel(barra, text="ESTACIÓN DE SEPARACIÓN BIFÁSICA V-101",
-                     font=ctk.CTkFont(size=19, weight="bold"),
-                     text_color=C["texto"]).pack(side="left", padx=(16, 20))
+        # Bloque de título: nombre del equipo + subtítulo tenue.
+        titulo = ctk.CTkFrame(barra, fg_color="transparent")
+        titulo.pack(side="left", padx=(18, 16))
+        ctk.CTkLabel(titulo, text="SEPARADOR BIFÁSICO V-101", anchor="w",
+                     font=ctk.CTkFont(size=17, weight="bold"),
+                     text_color=C["texto"]).pack(anchor="w")
+        ctk.CTkLabel(titulo, text="HMI / SCADA  ·  ISA-5.1", anchor="w",
+                     font=ctk.CTkFont(size=11), text_color=C["texto_tenue"]
+                     ).pack(anchor="w")
 
-        # Botones de control de la simulación.
+        # Botones de la simulación: misma altura y mismo radio para todos.
+        estilo = dict(height=34, corner_radius=8, font=ctk.CTkFont(size=12, weight="bold"))
         self.btn_pausa = ctk.CTkButton(barra, text="⏸  Pausa", width=104,
-                                       command=self._al_pausar)
-        self.btn_pausa.pack(side="left", padx=4, pady=10)
-        ctk.CTkButton(barra, text="↺  Reset", width=90, fg_color="#5a6270",
-                      hover_color="#707a8a", command=self._al_reset
-                      ).pack(side="left", padx=4, pady=10)
+                                       command=self._al_pausar, **estilo)
+        self.btn_pausa.pack(side="left", padx=4, pady=15)
+        ctk.CTkButton(barra, text="↺  Reset", width=88, fg_color="#5a6270",
+                      hover_color="#707a8a", command=self._al_reset, **estilo
+                      ).pack(side="left", padx=4, pady=15)
+        # Bocina: ACK (reconocer = callar la alarma actual) y mute general.
+        ctk.CTkButton(barra, text="ACK", width=56, fg_color="#a8332b",
+                      hover_color="#c4423a", command=self._al_reconocer, **estilo
+                      ).pack(side="left", padx=(14, 4), pady=15)
+        self.btn_sonido = ctk.CTkButton(barra, text="Sonido ON", width=92,
+                                        fg_color="#5a6270", hover_color="#707a8a",
+                                        command=self._al_alternar_sonido, **estilo)
+        self.btn_sonido.pack(side="left", padx=4, pady=15)
+        self._actualizar_boton_sonido()
 
-        # Anunciador de alarmas (de derecha a izquierda, por eso side="right").
+        # Anunciador de alarmas: tres "cápsulas" (de derecha a izquierda).
         self.luces = {}
-        self._crear_luz(barra, "psv", "PSV")
+        self._crear_grupo_luces(barra, "SEGURIDAD", [("psv", "PSV")], ancho=54)
         self._crear_grupo_luces(barra, "PRESIÓN", [("presion_HH", "HH"),
                                                    ("presion_H", "H"),
                                                    ("presion_L", "L")])
@@ -539,44 +569,61 @@ class InterfazHMI(ctk.CTk):
 
     def _crear_luz(self, padre, clave, texto, ancho=40):
         """Crea un indicador (etiqueta redondeada) y lo registra en self.luces."""
-        luz = ctk.CTkLabel(padre, text=texto, width=ancho, height=26,
+        luz = ctk.CTkLabel(padre, text=texto, width=ancho, height=28,
                            corner_radius=6, fg_color=C["luz_apagada"],
                            text_color=C["texto_tenue"],
                            font=ctk.CTkFont(size=12, weight="bold"))
-        luz.pack(side="right", padx=2)
+        luz.pack(side="left", padx=2, pady=6)
         self.luces[clave] = luz
 
-    def _crear_grupo_luces(self, padre, titulo, definiciones):
-        """Grupo de luces con su rótulo ('NIVEL' / 'PRESIÓN'), de derecha a izquierda."""
-        for clave, texto in definiciones:
-            self._crear_luz(padre, clave, texto)
-        ctk.CTkLabel(padre, text=titulo, text_color=C["texto_tenue"],
-                     font=ctk.CTkFont(size=11, weight="bold")
-                     ).pack(side="right", padx=(12, 4))
+    def _crear_grupo_luces(self, padre, titulo, definiciones, ancho=40):
+        """
+        Cápsula con rótulo y sus luces. La cápsula se coloca a la derecha; las
+        definiciones se dan de mayor a menor severidad, por eso se recorren al
+        revés para que dentro de la cápsula se lean LL, L, H, HH de izquierda
+        a derecha.
+        """
+        capsula = ctk.CTkFrame(padre, fg_color=C["panel_2"], corner_radius=10)
+        capsula.pack(side="right", padx=(0, 10), pady=10)
+        ctk.CTkLabel(capsula, text=titulo, text_color=C["texto_tenue"],
+                     font=ctk.CTkFont(size=10, weight="bold")
+                     ).pack(side="left", padx=(10, 4))
+        for clave, texto in reversed(definiciones):
+            self._crear_luz(capsula, clave, texto, ancho)
+        # Pequeño margen a la derecha de la última luz.
+        ctk.CTkFrame(capsula, width=4, height=1, fg_color="transparent").pack(side="left")
 
     # ------------------------------------------------------------------ cuadrante 2
     def _construir_sinoptico(self):
-        marco = ctk.CTkFrame(self, fg_color=C["panel"], corner_radius=8)
-        marco.grid(row=1, column=0, padx=(8, 4), pady=(6, 3), sticky="nsew")
+        marco = ctk.CTkFrame(self, fg_color=C["panel"], corner_radius=10,
+                             border_width=1, border_color=C["borde"])
+        marco.grid(row=1, column=0, padx=(12, 6), pady=(12, 6), sticky="nsew")
         self.sinoptico = Sinoptico(marco)
-        self.sinoptico.canvas.pack(padx=6, pady=6)
+        # expand=True centra el sinóptico si el marco es más alto que el canvas.
+        self.sinoptico.canvas.pack(expand=True, padx=8, pady=8)
 
     # ------------------------------------------------------------------ cuadrante 3
     def _seccion(self, titulo):
         """Crea un recuadro de la consola con su cabecera y lo devuelve."""
         marco = ctk.CTkFrame(self.consola, fg_color=C["panel_2"], corner_radius=8)
-        marco.pack(fill="x", padx=6, pady=3)
+        marco.pack(fill="x", padx=10, pady=(0, 4))
         cabecera = ctk.CTkFrame(marco, fg_color="transparent")
         cabecera.pack(fill="x")
         ctk.CTkLabel(cabecera, text=titulo, text_color=C["pv"],
                      font=ctk.CTkFont(size=12, weight="bold")
-                     ).pack(side="left", padx=10, pady=(4, 0))
+                     ).pack(side="left", padx=12, pady=(6, 0))
+        # Filete bajo la cabecera: ordena visualmente título y contenido.
+        ctk.CTkFrame(marco, fg_color=C["borde"], height=1, corner_radius=0
+                     ).pack(fill="x", padx=12, pady=(2, 1))
         return marco, cabecera
 
     def _construir_consola(self):
         m = self.modelo
-        self.consola = ctk.CTkFrame(self, fg_color=C["panel"], corner_radius=8)
-        self.consola.grid(row=1, column=1, padx=(4, 8), pady=(6, 3), sticky="nsew")
+        self.consola = ctk.CTkFrame(self, fg_color=C["panel"], corner_radius=10,
+                                    border_width=1, border_color=C["borde"])
+        self.consola.grid(row=1, column=1, padx=(6, 12), pady=(12, 6), sticky="nsew")
+        # Margen superior interno (los recuadros se apilan con pack).
+        ctk.CTkFrame(self.consola, fg_color="transparent", height=2).pack()
 
         # --- Entradas de proceso (las "perturbaciones normales" del pozo) ---
         marco, _ = self._seccion("ENTRADAS DE PROCESO")
@@ -593,10 +640,10 @@ class InterfazHMI(ctk.CTk):
 
         # --- Lazo de NIVEL ---
         marco, cab = self._seccion("LAZO DE NIVEL  LIC-101 → LCV-101")
-        self.sw_nivel = ctk.CTkSwitch(cab, text="AUTO", width=90,
+        self.sw_nivel = ctk.CTkSwitch(cab, text="AUTO", width=110, progress_color="#2e8b57",
                                       command=self._al_cambiar_modo_nivel,
                                       font=ctk.CTkFont(size=12, weight="bold"))
-        self.sw_nivel.pack(side="right", padx=10, pady=(4, 0))
+        self.sw_nivel.pack(side="right", padx=12, pady=(6, 0))
         self.fila_sp_nivel = FilaSlider(marco, "Setpoint nivel", 5, 95,
                                         m.sp_nivel, "%",
                                         lambda v: setattr(self.modelo, "sp_nivel", v),
@@ -610,10 +657,10 @@ class InterfazHMI(ctk.CTk):
 
         # --- Lazo de PRESIÓN ---
         marco, cab = self._seccion("LAZO DE PRESIÓN  PIC-101 → PCV-101")
-        self.sw_presion = ctk.CTkSwitch(cab, text="AUTO", width=90,
+        self.sw_presion = ctk.CTkSwitch(cab, text="AUTO", width=110, progress_color="#2e8b57",
                                         command=self._al_cambiar_modo_presion,
                                         font=ctk.CTkFont(size=12, weight="bold"))
-        self.sw_presion.pack(side="right", padx=10, pady=(4, 0))
+        self.sw_presion.pack(side="right", padx=12, pady=(6, 0))
         self.fila_sp_pres = FilaSlider(marco, "Setpoint presión", 20, 120,
                                        m.sp_presion, "PSI",
                                        lambda v: setattr(self.modelo, "sp_presion", v),
@@ -628,23 +675,25 @@ class InterfazHMI(ctk.CTk):
         # --- Perturbaciones / fallas ---
         marco, _ = self._seccion("PERTURBACIONES Y FALLAS")
         fila = ctk.CTkFrame(marco, fg_color="transparent")
-        fila.pack(fill="x", padx=8, pady=(2, 8))
+        fila.pack(fill="x", padx=12, pady=(4, 10))
         fila.columnconfigure((0, 1), weight=1)
+        estilo = dict(height=36, corner_radius=8, font=ctk.CTkFont(size=12, weight="bold"))
         self.btn_surge = ctk.CTkButton(fila, text="⚡ Golpe de flujo (Surge)",
                                        fg_color="#b9791f", hover_color="#d18e2c",
-                                       command=self.modelo.activar_surge)
-        self.btn_surge.grid(row=0, column=0, padx=(0, 4), sticky="ew")
+                                       command=self.modelo.activar_surge, **estilo)
+        self.btn_surge.grid(row=0, column=0, padx=(0, 6), sticky="ew")
         self.btn_bloqueo = ctk.CTkButton(fila, text="⛔ Bloquear PCV-101",
                                          fg_color="#a8332b", hover_color="#c4423a",
-                                         command=self._al_bloquear_pcv)
-        self.btn_bloqueo.grid(row=0, column=1, padx=(4, 0), sticky="ew")
+                                         command=self._al_bloquear_pcv, **estilo)
+        self.btn_bloqueo.grid(row=0, column=1, padx=(6, 0), sticky="ew")
 
     # ------------------------------------------------------------------ cuadrante 4
     def _construir_tendencias(self):
-        marco = ctk.CTkFrame(self, fg_color=C["panel"], corner_radius=8)
-        marco.grid(row=2, column=0, columnspan=2, padx=8, pady=(3, 8), sticky="nsew")
+        marco = ctk.CTkFrame(self, fg_color=C["panel"], corner_radius=10,
+                             border_width=1, border_color=C["borde"])
+        marco.grid(row=2, column=0, columnspan=2, padx=12, pady=(6, 12), sticky="nsew")
         self.tendencias = PanelTendencias(marco)
-        self.tendencias.widget.pack(fill="both", expand=True, padx=4, pady=4)
+        self.tendencias.widget.pack(fill="both", expand=True, padx=10, pady=8)
 
     # ------------------------------------------------------------- eventos de usuario
     def _al_pausar(self):
@@ -675,8 +724,22 @@ class InterfazHMI(ctk.CTk):
         self.modelo.set_bloqueo_pcv(not self.modelo.pcv_bloqueada)
         self._actualizar_boton_bloqueo()
 
+    def _al_reconocer(self):
+        """Botón ACK: calla la bocina mientras no aparezca una alarma más urgente."""
+        self.sonido.reconocer()
+
+    def _al_alternar_sonido(self):
+        """Botón Sonido ON/OFF: activa o silencia por completo las alarmas sonoras."""
+        self.sonido.alternar_habilitado()
+        self._actualizar_boton_sonido()
+
+    def _actualizar_boton_sonido(self):
+        self.btn_sonido.configure(text="Sonido ON" if self.sonido.habilitado else "Sonido OFF",
+                                  fg_color="#5a6270" if self.sonido.habilitado else "#8a5a1f")
+
     def _al_cerrar(self):
-        """Cierre ordenado: cancela el ciclo pendiente y destruye la ventana."""
+        """Cierre ordenado: apaga la bocina, cancela el ciclo pendiente y destruye la ventana."""
+        self.sonido.detener()
         if self._id_after is not None:
             self.after_cancel(self._id_after)
         self.destroy()
@@ -734,6 +797,7 @@ class InterfazHMI(ctk.CTk):
         """Redibuja todo lo que depende del estado del proceso."""
         self.sinoptico.actualizar(estado)
         self._actualizar_luces(estado["ALARMAS"])
+        self.sonido.actualizar(estado["ALARMAS"])
         # En AUTO el slider de apertura (deshabilitado) muestra la salida real del PI.
         if estado["AUTO_NIVEL"]:
             self.fila_lcv.set(estado["LCV"])
@@ -763,6 +827,9 @@ class InterfazHMI(ctk.CTk):
                 # Un error de dibujo no debe congelar toda la HMI en plena
                 # defensa: se imprime en consola y el ciclo continúa.
                 traceback.print_exc()
+        else:
+            # En pausa la bocina se calla (al reanudar vuelve si la alarma sigue).
+            self.sonido.actualizar({}, activo=False)
         self.ciclo += 1
         gastado_ms = (time.perf_counter() - inicio) * 1000.0
         espera = max(1, int(cfg.INTERVALO_MS - gastado_ms))

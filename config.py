@@ -166,3 +166,10 @@ COLORES = {
     "pv": "#3498db",            # curva de variable de proceso
     "sp": "#ecf0f1",            # curva punteada de setpoint
 }
+
+# =============================================================================
+# 9. ALARMAS SONORAS (módulo sonidos.py)
+# =============================================================================
+SONIDO_HABILITADO = True   # arranca con la bocina activa (botón 'Sonido' para silenciar todo)
+SONIDO_FS = 22050          # [Hz] frecuencia de muestreo de los .wav sintetizados
+SONIDO_VOLUMEN = 0.5       # 0.0 .. 1.0 (amplitud de la onda; el volumen real lo da el equipo)
